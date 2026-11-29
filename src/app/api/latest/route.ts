@@ -53,6 +53,37 @@ interface LatestCore {
   stale?: boolean;
 }
 
+// API 被限流（Cloudflare 出口 IP 共用匿名额度，常见 403/429）时的兜底：
+// 不走 api.github.com，直接读 github.com/releases/latest 的跳转地址拿到标签，
+// 再按发布流水线固定的文件名拼出安卓直链。
+async function latestFromRedirect(): Promise<GithubRelease | null> {
+  try {
+    const res = await fetch(RELEASES_PAGE, {
+      method: 'HEAD',
+      redirect: 'manual',
+      headers: { 'User-Agent': 'cktv-web' },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
+    const location = res.headers.get('location') || '';
+    const match = location.match(/\/releases\/tag\/(app-v[0-9A-Za-z.-]+)$/);
+    if (!match) return null;
+    const tag = match[1];
+    const version = tag.slice('app-v'.length);
+    return {
+      tag_name: tag,
+      html_url: `https://github.com/${REPO}/releases/tag/${tag}`,
+      assets: [
+        {
+          name: `CKTV_${version}_android.apk`,
+          browser_download_url: `https://github.com/${REPO}/releases/download/${tag}/CKTV_${version}_android.apk`,
+        },
+      ],
+    };
+  } catch {
+    return null;
+  }
+}
+
 function buildMirrors(androidUrl: string | null): string[] {
   if (!androidUrl) return [];
   // 官方国内源（若环境变量配置了 CN_MIRROR_BASE，发布清单会写进 update.json；
@@ -133,16 +164,21 @@ export async function GET(request: NextRequest) {
       },
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
     });
-    if (!response.ok) {
-      return (
-        (await serveStale()) ??
-        NextResponse.json(
-          { ok: false, reason: `github-${response.status}` },
-          { status: 502, headers: { 'Cache-Control': 'no-store' } }
-        )
-      );
+    let data: GithubRelease | null = null;
+    if (response.ok) {
+      data = (await response.json()) as GithubRelease;
+    } else {
+      data = await latestFromRedirect();
+      if (!data) {
+        return (
+          (await serveStale()) ??
+          NextResponse.json(
+            { ok: false, reason: `github-${response.status}` },
+            { status: 502, headers: { 'Cache-Control': 'no-store' } }
+          )
+        );
+      }
     }
-    const data = (await response.json()) as GithubRelease;
     if (!data?.tag_name || !Array.isArray(data.assets)) {
       return (
         (await serveStale()) ??

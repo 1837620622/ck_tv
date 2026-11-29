@@ -11,6 +11,11 @@
 
 在线：[tv.chuankangkk.top](https://tv.chuankangkk.top) · 预览：[ck-tv.pages.dev](https://ck-tv.pages.dev) · 仓库：[1837620622/ck_tv](https://github.com/1837620622/ck_tv)
 
+> **先说两件事**
+>
+> - **有问题请发 [Issue](https://github.com/1837620622/ck_tv/issues) 或 [PR](https://github.com/1837620622/ck_tv/pulls)，不要加微信。** 微信只接受赞助，咨询、报错、求部署教程一律不回，发 Issue 别人也能看到解决办法。
+> - **本项目可能会在一段时间后下架。** 出于法律方面的考虑，仓库和线上站点随时可能关闭，需要的话请自行 Fork 留存。
+
 ## 界面预览
 
 线上站点 [tv.chuankangkk.top](https://tv.chuankangkk.top) 截图（桌面 1440×900 / 手机 390×844）。
@@ -52,12 +57,14 @@
 
 CKTV 由个人维护。域名、Pages 和接口巡检没有团队。用得顺手，希望能赞助这个项目，金额随意。不赞助也可以正常观看。
 
+**下面的微信只用于赞助。** 使用问题、报错、部署求助请发 [Issue](https://github.com/1837620622/ck_tv/issues)，改进代码请直接提 [PR](https://github.com/1837620622/ck_tv/pulls)，加微信问问题不会回复。
+
 <table>
   <tr>
     <td width="70%">
       <p>赞助用来续域名，以及继续改播放、缓存和直播线路。</p>
       <ul>
-        <li>微信：1837620622（传康Kk）</li>
+        <li>微信（仅赞助）：1837620622（传康Kk）</li>
         <li>邮箱：2040168455@qq.com</li>
         <li>咸鱼 / B站：万能程序员</li>
       </ul>
@@ -312,6 +319,13 @@ Docker 默认是 `localstorage`。`NEXT_PUBLIC_` 开头的变量在 `docker buil
 - 去广告只处理清单里标出来的插播（CUE 标记，或不连续标记框住的 15 秒内短段）。画面里直接压着的广告、没有任何标记的插播，清单层看不到，过滤不了。
 - 直播健康检查在部署环境里跑，结果只决定排序和变暗，不隐藏频道。
 
+## 更新说明（app-v1.2.9）
+
+- **片源**：巡检 38 个采集站，停用已失效的旺旺短剧（域名已跳转到天涯，和现有源重复）、卧龙资源（接口返回 405）、百度资源（被 Cloudflare 人机验证拦截）。
+- **下载卡片**：`/api/latest` 在 GitHub API 限流时改读 Release 跳转兜底，修复首页一直拿不到最新版本、接口返回 502 的问题。
+- **README**：写清楚问题请走 Issue / PR、微信只接受赞助；补充自部署后「只有 CMS 能用」的原因和修复办法；说明项目可能下架。
+- **客户端**：Windows、安卓、iOS、macOS、Linux 安装包随本版重新构建发布。
+
 ## 更新说明（app-v1.2.8）
 
 - **Web 播放器**：控制栏右侧恢复并强制显示「画中画 / 网页全屏 / 真全屏」；「全屏」走系统全屏（`requestFullscreen`，iPhone 为 `webkitEnterFullscreen`），不再默认网页内全屏。
@@ -321,6 +335,35 @@ Docker 默认是 `localstorage`。`NEXT_PUBLIC_` 开头的变量在 `docker buil
 ## 原生客户端
 
 `client/` 是 CKTV 的原生客户端，基于 Tauri 2，支持 macOS、Windows、Linux、Android 和 iOS。启动后自动测速选出最快的线路，带自动检查更新，还可以把视频下载到本机离线播放。最新版本和安装包在 [Release 页面](https://github.com/1837620622/ck_tv/releases/latest)；下载方式（包括 iPhone）、发布流程和验证状态见 [client/README.md](client/README.md)。
+
+## 常见问题
+
+### 自己部署后只有 CMS 片源能看，网页其他功能用不了
+
+这个项目的接口（搜索、详情、目录、直播解析、下载卡片）全部是服务端代码，必须跑在能执行 Next.js 接口的环境里。只把前端丢到静态托管上（GitHub Pages、对象存储、普通虚拟主机、宝塔静态站），页面能打开，但 `/api/*` 全部 404，表现就是「只剩采集站能用、其它都坏」。
+
+按下面任选一种部署就行：
+
+1. **Cloudflare Pages（推荐）**：按「部署 → Cloudflare Pages」配置，构建命令和输出目录照抄，**兼容性标志 `nodejs_compat` 必须在生产和预览都打开**，漏了它接口会直接 500。
+2. **Docker / 自己的服务器**：`docker build` 后 `docker run`，或者 `pnpm install && pnpm build && node start.js`。这是普通 Node 服务，接口都能用。
+3. **不要用** 纯静态导出（`next export`）或只上传 `out/`、`.next/static` 目录的方式。
+
+部署完用这两个地址自查，返回 JSON 就说明接口正常：
+
+```bash
+curl https://你的域名/api/search?q=凡人
+curl https://你的域名/api/latest
+```
+
+如果 `/api/search` 有结果但某些源一直为空，多半是那个采集站本身挂了或换了域名，用 `node scripts/test-apis.js --keyword=凡人` 测一遍，失效的源在 `config.json` 里加 `"disabled": true` 即可。
+
+### 首页下载卡片显示不出最新版本
+
+`/api/latest` 先查 GitHub API，被限流时自动改读 Release 页面的跳转拿版本号，不再返回 502。仍然不显示时硬刷新一次页面。
+
+### 遇到问题找谁
+
+发 [Issue](https://github.com/1837620622/ck_tv/issues)，写清楚部署方式、出错的地址和浏览器控制台报错。微信只接受赞助，不回答使用问题。
 
 ## 免责声明
 
