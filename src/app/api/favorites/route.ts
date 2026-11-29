@@ -6,7 +6,6 @@ import { LOCAL_AUTH_SUBJECT } from '@/lib/auth';
 import { DEFAULT_JSON_BODY_BYTES, readJsonBody } from '@/lib/body';
 import { db, hasServerStorage } from '@/lib/db';
 import { gateClosedFor, isGatedKey } from '@/lib/record-gate';
-import { gateDenial } from '@/lib/region-gate';
 import { isCrossSite } from '@/lib/request-guard';
 import { Favorite } from '@/lib/types';
 import { isAdultSource } from '@/lib/yellow';
@@ -43,11 +42,7 @@ export async function GET(request: NextRequest) {
       }
       const fav = await db.getFavorite(LOCAL_AUTH_SUBJECT, source, id);
       // 没通过门控时，成人源和黄果的收藏当作不存在
-      if (
-        fav &&
-        isAdultSource({ key: source }) &&
-        (await gateDenial(request)) !== null
-      ) {
+      if (fav && isAdultSource({ key: source })) {
         return NextResponse.json(null, { status: 200 });
       }
       return NextResponse.json(fav, { status: 200 });
@@ -55,9 +50,6 @@ export async function GET(request: NextRequest) {
 
     // 查询全部收藏；没通过门控的访客看不到成人源和黄果的收藏
     const favorites = await db.getAllFavorites(LOCAL_AUTH_SUBJECT);
-    if ((await gateDenial(request)) === null) {
-      return NextResponse.json(favorites, { status: 200 });
-    }
     const visible = Object.fromEntries(
       Object.entries(favorites).filter(
         ([favKey]) => !isAdultSource({ key: favKey.split('+')[0] })
@@ -130,7 +122,7 @@ export async function POST(request: NextRequest) {
 
     // 成人源和黄果的收藏，没通过门控不能写入
     if (isGatedKey(key) && (await gateClosedFor(request))) {
-      return NextResponse.json({ error: '需要通过栏目口令' }, { status: 403 });
+      return NextResponse.json({ error: '该条目不可用' }, { status: 403 });
     }
 
     const finalFavorite = {
@@ -186,10 +178,7 @@ export async function DELETE(request: NextRequest) {
         );
       }
       if (isGatedKey(key) && (await gateClosedFor(request))) {
-        return NextResponse.json(
-          { error: '需要通过栏目口令' },
-          { status: 403 }
-        );
+        return NextResponse.json({ error: '该条目不可用' }, { status: 403 });
       }
       await db.deleteFavorite(username, source, id);
     } else {

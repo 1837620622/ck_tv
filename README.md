@@ -281,7 +281,7 @@ Docker 默认是 `localstorage`。`NEXT_PUBLIC_` 开头的变量在 `docker buil
 ## 更新说明（app-v1.3.0）
 
 - 片源除了 `config.json`，也可以写在 `config.local.json` 或环境变量 `CKTV_SOURCES` 里。
-- 删除 18+ 和 AI 黄果栏目及相关代码。
+- 删除 18+ 和 AI 黄果栏目、栏目口令和门控接口（`/api/gate`）及相关代码。
 - 去掉赞助和个人联系方式，补充免责声明和版权投诉邮箱。
 
 ## 更新说明（app-v1.2.9）

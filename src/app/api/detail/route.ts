@@ -1,7 +1,7 @@
 import { getOptionalRequestContext } from '@cloudflare/next-on-pages';
 import { NextResponse } from 'next/server';
 
-import { getAdultApiSites, getAvailableApiSites } from '@/lib/config';
+import { getAvailableApiSites } from '@/lib/config';
 import { getDetailFromApi } from '@/lib/downstream';
 import {
   cacheAgeSeconds,
@@ -9,7 +9,6 @@ import {
   readJsonCache,
   writeJsonCache,
 } from '@/lib/edge-cache';
-import { gateDenyInit, PRIVATE_HEADERS } from '@/lib/region-gate';
 import { DETAIL_CACHE_VERSION } from '@/lib/search-cache';
 
 export const runtime = 'edge';
@@ -57,24 +56,7 @@ export async function GET(request: Request) {
 
   try {
     const apiSites = await getAvailableApiSites();
-    let apiSite = apiSites.find((site) => site.key === sourceCode);
-
-    let adultSource = false;
-    if (!apiSite) {
-      const adultSites = await getAdultApiSites();
-      apiSite = adultSites.find((site) => site.key === sourceCode);
-      adultSource = Boolean(apiSite);
-    }
-
-    if (adultSource) {
-      const denied = await gateDenyInit(request);
-      if (denied) {
-        return NextResponse.json(denied.body, {
-          status: denied.status,
-          headers: denied.headers,
-        });
-      }
-    }
+    const apiSite = apiSites.find((site) => site.key === sourceCode);
 
     if (!apiSite) {
       return NextResponse.json({ error: '无效的API来源' }, { status: 400 });
@@ -85,9 +67,7 @@ export async function GET(request: Request) {
       sourceCode
     )}&id=${encodeURIComponent(id)}&v=${DETAIL_CACHE_VERSION}`;
     const headersFor = (state: string) => ({
-      ...(adultSource
-        ? PRIVATE_HEADERS
-        : jsonCacheHeaders(DETAIL_EDGE_SECONDS, DETAIL_BROWSER_SECONDS, 0)),
+      ...jsonCacheHeaders(DETAIL_EDGE_SECONDS, DETAIL_BROWSER_SECONDS, 0),
       'content-type': 'application/json; charset=utf-8',
       'x-ck-cache': state,
     });
@@ -104,7 +84,7 @@ export async function GET(request: Request) {
       );
     };
     const hit = await readJsonCache(cacheUrl);
-    if (hit && !adultSource) {
+    if (hit) {
       const age = cacheAgeSeconds(hit);
       const text = await hit.text();
       if (age >= DETAIL_FRESH_SECONDS) {
@@ -114,9 +94,6 @@ export async function GET(request: Request) {
         return new NextResponse(text, { headers: headersFor('STALE') });
       }
       return new NextResponse(text, { headers: headersFor('HIT') });
-    }
-    if (hit && adultSource) {
-      return new NextResponse(await hit.text(), { headers: headersFor('HIT') });
     }
 
     const result = await getDetailFromApi(site, id);
