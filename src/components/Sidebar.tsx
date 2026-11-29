@@ -3,10 +3,8 @@
 'use client';
 
 import {
-  Clapperboard,
   Clover,
   Film,
-  Flame,
   Heart,
   Home,
   Library,
@@ -32,7 +30,6 @@ import {
 
 import BrandMark from './BrandMark';
 import { useSite } from './SiteProvider';
-import { isRestrictedColumn, useForeignColumns } from './useForeignColumns';
 
 interface SidebarContextType {
   isCollapsed: boolean;
@@ -75,7 +72,6 @@ const Sidebar = ({ onToggle, activePath = '/' }: SidebarProps) => {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const foreignColumns = useForeignColumns();
   // 若同一次 SPA 会话中已经读取过折叠状态，则直接复用，避免闪烁
   const [isCollapsed, setIsCollapsed] = useState<boolean>(() => {
     if (
@@ -189,16 +185,6 @@ const Sidebar = ({ onToggle, activePath = '/' }: SidebarProps) => {
       label: '收藏',
       href: '/?tab=favorites',
     },
-    {
-      icon: Flame,
-      label: '18+专区',
-      href: '/adult',
-    },
-    {
-      icon: Clapperboard,
-      label: 'AI黄果',
-      href: '/huangguo',
-    },
   ]);
 
   useEffect(() => {
@@ -293,9 +279,6 @@ const Sidebar = ({ onToggle, activePath = '/' }: SidebarProps) => {
             <div className='sidebar-scroll flex-1 overflow-y-auto px-2 pt-4'>
               <div className='space-y-1'>
                 {menuItems.map((item) => {
-                  if (!foreignColumns && isRestrictedColumn(item.href)) {
-                    return null;
-                  }
                   // 检查当前路径是否匹配这个菜单项
                   const typeMatch = item.href.match(/type=([^&]+)/)?.[1];
                   const subMatch = item.href.match(/sub=([^&]+)/)?.[1];
@@ -310,10 +293,6 @@ const Sidebar = ({ onToggle, activePath = '/' }: SidebarProps) => {
                   // 精确匹配：如果有sub参数，必须同时匹配type和sub
                   let isActive =
                     decodedActive === decodedItemHref ||
-                    (item.href === '/adult' &&
-                      decodedActive.startsWith('/adult')) ||
-                    (item.href === '/huangguo' &&
-                      decodedActive.startsWith('/huangguo')) ||
                     (item.href === '/live' &&
                       decodedActive.startsWith('/live'));
                   // 番组和哔哩带 src，不能再按豆瓣 type 去高亮动漫。

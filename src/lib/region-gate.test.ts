@@ -1,6 +1,11 @@
 /**
  * @jest-environment node
  */
+jest.mock('./gate-config', () => ({
+  ...jest.requireActual('./gate-config'),
+  ADULT_SECTIONS_ENABLED: true,
+}));
+
 import { webcrypto } from 'node:crypto';
 
 import { GATE_PASSWORD, GATE_SIGNING_KEY } from './gate-config';

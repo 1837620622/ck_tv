@@ -27,10 +27,6 @@ import {
   saveSkipConfig,
   subscribeToDataUpdates,
 } from '@/lib/db.client';
-import {
-  freshHuangguoDirectUrl,
-  parseHuangguoPlaylist,
-} from '@/lib/huangguo-media';
 import { filterAdBreaks } from '@/lib/m3u8-ads';
 import { pickPlayable, repairTitle } from '@/lib/match-title';
 import {
@@ -665,10 +661,7 @@ function PlayPageClient() {
     }
     // 本来就是原生播放（mp4），不需要切换
     if (!video.hls) return Promise.resolve(true);
-    // 黄果清单是站内入口。电视要在这一刻拿到新的绝对地址，旧签名过几秒就失效。
-    const nativeUrl = parseHuangguoPlaylist(videoUrl)
-      ? (await freshHuangguoDirectUrl(videoUrl)) || videoUrl
-      : videoUrl;
+    const nativeUrl = videoUrl;
     if (artPlayerRef.current !== art || !video.isConnected) return false;
     // 销毁 hls.js 会清空进度和播放状态，所以先记下
     const at = video.currentTime;
@@ -869,9 +862,7 @@ function PlayPageClient() {
     ): Promise<SearchResult[]> => {
       try {
         const detailResponse = await fetch(
-          `/api/detail?source=${source}&id=${id}&v=${DETAIL_CACHE_VERSION}${
-            source === 'huangguo' ? '&hv=2' : ''
-          }`,
+          `/api/detail?source=${source}&id=${id}&v=${DETAIL_CACHE_VERSION}`,
           { cache: 'no-store' }
         );
         if (detailResponse.status === 403) {
@@ -999,8 +990,7 @@ function PlayPageClient() {
         const quickDetail = quick[0];
         if (quickDetail?.episodes?.length) {
           sourcesInfo = [quickDetail];
-          // 黄果不拿片名去全站搜索。同名结果会把选集换成另一部，切来切去还是那一条。
-          if (currentSource !== 'huangguo') {
+          {
             void fetchSourcesData(videoTitle || searchTitle, true).then(
               (results) => {
                 if (results.length === 0) return;
@@ -1030,10 +1020,6 @@ function PlayPageClient() {
               }
             );
           }
-        } else if (currentSource === 'huangguo') {
-          setError('片库里暂时没有这一部');
-          setLoading(false);
-          return;
         }
       }
       if (sourcesInfo.length === 0) {
@@ -1964,14 +1950,6 @@ function PlayPageClient() {
                 data.details === 'levelLoadError';
               // 还没出画面时，清单打不开就换下一条。已经在播的只自救，不因测速换线。
               if (notStarted && manifestDead) {
-                if (parseHuangguoPlaylist(url)) {
-                  hls.destroy();
-                  video.hls = undefined;
-                  setLoadingHint('这一集没有打开，再点一次');
-                  setVideoLoadingStage('stalled');
-                  setIsVideoLoading(true);
-                  return;
-                }
                 failOverRef.current();
                 return;
               }

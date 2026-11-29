@@ -10,6 +10,11 @@ jest.mock('next/server', () => ({
   },
 }));
 jest.mock('@/lib/auth', () => ({ LOCAL_AUTH_SUBJECT: 'site' }));
+// 栏目总开关默认关闭，这里打开它来测门控逻辑本身
+jest.mock('@/lib/gate-config', () => ({
+  ...jest.requireActual('@/lib/gate-config'),
+  ADULT_SECTIONS_ENABLED: true,
+}));
 jest.mock('@/lib/body', () => ({
   DEFAULT_JSON_BODY_BYTES: 1024,
   readJsonBody: jest.fn(async (req: { __json?: unknown }) => ({

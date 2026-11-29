@@ -17,10 +17,6 @@ import {
   castSupport,
   toAbsoluteUrl,
 } from '@/lib/cast-support';
-import {
-  freshHuangguoDirectUrl,
-  parseHuangguoPlaylist,
-} from '@/lib/huangguo-media';
 
 interface TVCastModalProps {
   isOpen: boolean;
@@ -243,10 +239,7 @@ export default function TVCastModal({
   })();
 
   const handleChromecast = async () => {
-    // 黄果的站内清单是相对地址，电视打不开。点投屏时再换一条刚签发的绝对地址。
-    const direct = parseHuangguoPlaylist(videoUrl)
-      ? await freshHuangguoDirectUrl(videoUrl)
-      : videoUrl;
+    const direct = videoUrl;
     const plan = buildCastRequest({
       url: direct,
       title: videoTitle,

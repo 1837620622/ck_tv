@@ -24,7 +24,6 @@ import ContinueWatching from '@/components/ContinueWatching';
 import MobileAppDownload from '@/components/MobileAppDownload';
 import PageLayout from '@/components/PageLayout';
 import ScrollableRow from '@/components/ScrollableRow';
-import { useForeignColumns } from '@/components/useForeignColumns';
 import VideoCard from '@/components/VideoCard';
 
 const POSTER_CARD =
@@ -217,7 +216,6 @@ function HomeClient() {
   const [bilibiliRow, setBilibiliRow] = useState<DoubanItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [catalogLoading, setCatalogLoading] = useState(true);
-  const foreignColumns = useForeignColumns();
 
   useEffect(() => {
     // 打开首页就排一小批片源巡检。不等结果，不挡页面。不通的源不占搜索的快速名额。
@@ -414,22 +412,6 @@ function HomeClient() {
                     {item.label}
                   </Link>
                 ))}
-                {foreignColumns ? (
-                  <>
-                    <Link
-                      href='/adult'
-                      className='ml-1 shrink-0 border-l border-gray-200 px-3 py-1.5 text-gray-500 hover:text-gray-700 dark:border-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
-                    >
-                      18+
-                    </Link>
-                    <Link
-                      href='/huangguo'
-                      className='shrink-0 px-3 py-1.5 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'
-                    >
-                      AI黄果
-                    </Link>
-                  </>
-                ) : null}
               </nav>
 
               <ContinueWatching />

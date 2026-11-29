@@ -1,6 +1,6 @@
 {
   "name": "cktv-client",
-  "version": "1.2.9",
+  "version": "1.3.0",
   "private": true,
   "description": "CKTV 原生客户端：macOS / Windows / Linux / Android / iOS",
   "type": "module",

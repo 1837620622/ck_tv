@@ -6,7 +6,11 @@
 // - 通过口令后发的 cookie 是「签发时间.HMAC 签名」，服务端每次校验，7 天后失效。
 
 import { countryOf } from './edge-country';
-import { GATE_PASSWORD, GATE_SIGNING_KEY } from './gate-config';
+import {
+  ADULT_SECTIONS_ENABLED,
+  GATE_PASSWORD,
+  GATE_SIGNING_KEY,
+} from './gate-config';
 
 export { countryOf };
 
@@ -35,6 +39,11 @@ export function isForeignCountry(code: string): boolean {
   if (!/^[A-Z]{2}$/.test(code)) return false;
   if (code === 'XX' || code === 'T1') return false;
   return !BLOCKED_COUNTRIES.has(code);
+}
+
+// 栏目可见：总开关打开，并且是国外网络。
+export function sectionAllowed(code: string): boolean {
+  return ADULT_SECTIONS_ENABLED && isForeignCountry(code);
 }
 
 function readCookie(header: string | null, name: string): string {
@@ -130,7 +139,7 @@ export async function gateOpen(
   request: CfRequest,
   now: number = Date.now()
 ): Promise<boolean> {
-  if (!isForeignCountry(countryOf(request))) return false;
+  if (!sectionAllowed(countryOf(request))) return false;
   const token = readCookie(request.headers?.get('cookie') || null, GATE_COOKIE);
   if (!token) return false;
   return validGateCookie(token, now);
@@ -140,7 +149,7 @@ export async function gateOpen(
 export async function gateDenial(
   request: CfRequest
 ): Promise<'region' | 'gate' | null> {
-  if (!isForeignCountry(countryOf(request))) return 'region';
+  if (!sectionAllowed(countryOf(request))) return 'region';
   return (await gateOpen(request)) ? null : 'gate';
 }
 

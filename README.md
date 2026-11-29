@@ -2,7 +2,7 @@
 
 <img src="public/logo.png" alt="CKTV" width="72">
 
-影视聚合播放器。目录、搜索和直播解析走 Cloudflare Pages，正片分片由浏览器直接向片源 CDN 请求。普通片、直播、18+、AI 黄果分栏，成人源不进入全站搜索。
+影视聚合播放器。目录、搜索和直播解析走 Cloudflare Pages，正片分片由浏览器直接向片源 CDN 请求。普通片和直播分栏，片源来自第三方公开的苹果 CMS 接口。
 
 [![Next.js](https://img.shields.io/badge/Next.js-14-111111)](https://nextjs.org/)
 [![runtime](https://img.shields.io/badge/API-Edge-166534)](https://developers.cloudflare.com/pages/)
@@ -11,10 +11,12 @@
 
 在线：[tv.chuankangkk.top](https://tv.chuankangkk.top) · 预览：[ck-tv.pages.dev](https://ck-tv.pages.dev) · 仓库：[1837620622/ck_tv](https://github.com/1837620622/ck_tv)
 
-> **先说两件事**
+> **使用前请先看**
 >
-> - **有问题请发 [Issue](https://github.com/1837620622/ck_tv/issues) 或 [PR](https://github.com/1837620622/ck_tv/pulls)，不要加微信。** 微信只接受赞助，咨询、报错、求部署教程一律不回，发 Issue 别人也能看到解决办法。
-> - **本项目可能会在一段时间后下架。** 出于法律方面的考虑，仓库和线上站点随时可能关闭，需要的话请自行 Fork 留存。
+> - 本项目只是一个播放器，**不制作、不存储、不上传任何影视资源**，内容来自第三方公开接口。
+> - 问题请发 [Issue](https://github.com/1837620622/ck_tv/issues)，改进请提 [PR](https://github.com/1837620622/ck_tv/pulls)。作者不提供一对一咨询。
+> - 版权方投诉请发邮件至 cknb6@foxmail.com，核实后会尽快处理。
+> - 本项目随时可能停止维护或下架。
 
 ## 界面预览
 
@@ -49,28 +51,6 @@
     <td width="50%" align="center">
       <img src="public/screenshot6.webp" alt="客户端下载" width="70%"><br>
       <sub>手机客户端下载</sub>
-    </td>
-  </tr>
-</table>
-
-## 赞助
-
-CKTV 由个人维护。域名、Pages 和接口巡检没有团队。用得顺手，希望能赞助这个项目，金额随意。不赞助也可以正常观看。
-
-**下面的微信只用于赞助。** 使用问题、报错、部署求助请发 [Issue](https://github.com/1837620622/ck_tv/issues)，改进代码请直接提 [PR](https://github.com/1837620622/ck_tv/pulls)，加微信问问题不会回复。
-
-<table>
-  <tr>
-    <td width="70%">
-      <p>赞助用来续域名，以及继续改播放、缓存和直播线路。</p>
-      <ul>
-        <li>微信（仅赞助）：1837620622（传康Kk）</li>
-        <li>邮箱：2040168455@qq.com</li>
-        <li>咸鱼 / B站：万能程序员</li>
-      </ul>
-    </td>
-    <td>
-      <img src="public/ck.jpg" alt="赞赏码" width="180">
     </td>
   </tr>
 </table>
@@ -116,7 +96,7 @@ Pages 只经手清单、海报和目录 JSON。`.ts` 分片不进本站，也不
 
 ## 接入片源
 
-片源写在 `config.json` 的 `api_site`，格式是苹果 CMS 的 `api.php/provide/vod`：
+片源写在 `config.json` 的 `api_site`，格式是苹果 CMS 的 `api.php/provide/vod`。也可以不改仓库，放在 `config.local.json`（已被 `.gitignore` 忽略）或 Cloudflare Pages 的环境变量 `CKTV_SOURCES` 里，构建时会合并进来：
 
 ```json
 "xxzy": { "name": "某某资源", "api": "https://example.com/api.php/provide/vod" }
@@ -134,13 +114,12 @@ node scripts/test-apis.js --keyword=凡人
 
 Pages Function 的响应默认是动态的，`Cache-Control` 不会自动进边缘。聚合 JSON 由代码写入 Cache API，并用 `cf.cacheTtl` 控制回源。
 
-| 数据                         | 处理                           |
-| ---------------------------- | ------------------------------ |
-| 有内容的目录、搜索、成人列表 | 写入边缘缓存                   |
-| 空列表                       | `no-store`，不写入             |
-| 直播解析                     | `no-store`，`cf.cacheTtl = 0`  |
-| 黄果封面解密结果             | 解密成功后缓存，只接受指定图床 |
-| 视频分片                     | 不缓存，不代理                 |
+| 数据               | 处理                          |
+| ------------------ | ----------------------------- |
+| 有内容的目录、搜索 | 写入边缘缓存                  |
+| 空列表             | `no-store`，不写入            |
+| 直播解析           | `no-store`，`cf.cacheTtl = 0` |
+| 视频分片           | 不缓存，不代理                |
 
 不设置自定义 `cacheKey`。
 
@@ -183,7 +162,11 @@ Cloudflare 用 Anycast：同一个域名在全球几百个城市的节点上都�
 - 同一节点的访客共享边缘缓存：一个人打开过的目录、榜单、搜索结果和海报代理，同一节点的其他人再打开就直接从缓存拿，不再回源。这部分是自动的，访客越多越快。
 - 页面脚本、样式、图标都由 Cloudflare 节点直接发，带长期缓存；只有接口才启动函数。
 - 「优选 IP」：给国内访客换一个更快的 Cloudflare 入口 IP。原生客户端（1.2.6+）会在测速 / 拉取更新清单时，对 `tv.chuankangkk.top` 与 `ck-tv.pages.dev` 用内置 + 远程列表（`/cf-prefer-ips.json`）竞速，并用 `reqwest` 的 resolve 把 TLS SNI 仍绑在原域名上；测通后记住 `last_good_cf_ip`。浏览器里打开网页仍走系统 DNS（免费版 Pages 没有大陆节点，这一点改不了）。若要在 DNS 层给网页访客也分流，需要域名放在支持分线路解析的 DNS（如 DNSPod），再用 Cloudflare for SaaS / 自定义主机名把国内线路指到实测更快的入口；那需要额外域名和凭证，且优选 IP 会漂移，要定期复测。
-- 免费就能开、对访客有好处的 Cloudflare 设置：在域名的 Speed → Optimization 里打开 HTTP/3（QUIC）、0-RTT。
+- 免费就能开、对全球访客最有用的 Cloudflare 设置（都在域名的控制台里点开即可，不用改代码）：
+  - **Caching → Tiered Cache → Smart Tiered Caching**：边缘节点之间多一层上级缓存。接口回源采集站、豆瓣都走带 `cf.cacheTtl` 的请求，开了以后一个节点取过的结果，其它节点先问上级节点，不用每个城市都回源一次，冷门地区的首次打开明显变快。
+  - **Speed → Optimization**：打开 HTTP/3（QUIC）、0-RTT、Early Hints，弱网和跨洋线路握手更快。
+  - **Network**：确认 IPv6 兼容、WebSockets 开着（默认开）。
+- 国内访客：免费版没有大陆节点，网页只能靠上面的设置和就近的香港 / 新加坡 / 东京节点；客户端额外有优选 IP，比网页更稳。
 
 ## 自动部署
 
@@ -196,17 +179,13 @@ Pages 项目连着这个仓库的 `main` 分支。推送到 `main` 后 Cloudflar
 | 首页 / 搜索 / 点播 | `/` `/search` `/play` | 只使用 `api_site`                                                                           |
 | 豆瓣 / 番组 / 哔哩 | `/douban`             | 目录在上游，播放仍回普通片源                                                                |
 | 直播               | `/live`               | 公开 HTTPS 清单，或现取的央视地址。抖音、快手、哔哩直播、斗鱼、虎牙、央视频、闲鱼只打开官网 |
-| 18+                | `/adult`              | 只使用 `adult_api_site`，不参与全站搜索                                                     |
-| AI 黄果            | `/huangguo`           | 独立接口。封面经 `/api/huangguo/cover` 解密后显示，密钥不返回浏览器                         |
-
-18+ 和 AI 黄果只在国外网络显示入口。中国大陆、香港、澳门、台湾不出现这两个栏目，首页、搜索、点播、直播等其它栏目照常打开。国家只认 Cloudflare 平台给出的来源（Pages 的平台信息，或 Worker 的 `request.cf`），访客自己带的 `CF-IPCountry` 不算。本地和 Docker 部署拿不到这些信息，两个栏目默认关闭。国外网络还要口令正确，口令和签名密钥见下面的「栏目口令」。地区不符或口令不对时，列表、封面、播放地址，以及播放记录和收藏里的成人内容都不会返回。
 
 ## 目录
 
 ```text
 src/app            页面和 Edge 接口
 src/components     界面
-src/lib            片源、搜索、缓存、直播、黄果
+src/lib            片源、搜索、缓存、直播
 config.json        普通源和成人源
 scripts            生成 runtime、manifest、版本号
 public             图标、赞赏码、cf-prefer-ips.json（客户端优选 IP 列表）
@@ -229,7 +208,7 @@ pnpm typecheck
 pnpm test
 ```
 
-本地环境变量写在 `.env.local`，这个文件已经被 `.gitignore` 忽略。本地拿不到 Cloudflare 的国家信息，18+ 和 AI 黄果保持关闭，见「栏目口令」。
+本地环境变量写在 `.env.local`，这个文件已经被 `.gitignore` 忽略。
 
 ## 部署
 
@@ -288,42 +267,28 @@ docker run -d -p 3000:3000 cktv
 
 镜像用 Node 20 运行。`PORT` 默认 3000，`HOSTNAME` 默认 `0.0.0.0`。`CRON_SECRET` 没设时，`start.js` 生成一个只在本进程里有效的值，每小时调用一次 `/api/cron`，不用配。
 
-容器里拿不到 Cloudflare 的国家信息，18+ 和 AI 黄果默认关闭。确认前面挂着 Cloudflare 并且它会覆盖 `CF-IPCountry` 后，再加 `-e GATE_TRUST_COUNTRY_HEADER=true`。
-
 Docker 默认是 `localstorage`。`NEXT_PUBLIC_` 开头的变量在 `docker build` 时就写进前端了，`docker run -e` 改不了它们。要换存储类型，得先在 Dockerfile 的构建阶段加上对应的 `ENV`，再重新构建。`d1` 只在 Cloudflare 上可用。
-
-### 栏目口令
-
-18+ 和 AI 黄果只对国外网络开放，进入还要口令。口令和签名密钥写在 `src/lib/gate-config.ts`，部署时不需要配置任何环境变量。
-
-**仓库是公开的，所以口令等于公开。** 这是为了部署不用配变量做的取舍。门控仍然会检查国家，中国大陆、香港、澳门、台湾不能进入，但读代码的人能直接看到口令。
-
-| 位置                                     | 说明                                                                                                                            |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `gate-config.ts` 里的 `GATE_PASSWORD`    | 口令。不区分大小写，首尾空格忽略。                                                                                              |
-| `gate-config.ts` 里的 `GATE_SIGNING_KEY` | 签 cookie 的密钥，至少 32 个字符，不要和口令相同。                                                                              |
-| `GATE_TRUST_COUNTRY_HEADER`（环境变量）  | 默认不读 `CF-IPCountry`，因为访客自己也能带这个头。确认前面挂着 Cloudflare、且它会覆盖这个头时才设为 `true`。Pages 部署不用设。 |
-
-- 换口令：改 `GATE_PASSWORD`，提交并重新部署。已经通过的 cookie 在 7 天内仍然有效。
-- 换签名密钥：改 `GATE_SIGNING_KEY`，提交并重新部署。所有人都要重新输入口令。
-- cookie 有效 7 天，服务端每次请求都校验签名。
-- 同一个 IP 在 15 分钟内口令错 5 次，之后在这个窗口结束前不再接受尝试。计数只在单个实例里有效，正式环境还要在 Cloudflare 的限流规则里给 `POST /api/gate` 加一条。
 
 ## 边界
 
 - 不代理 HLS 分片，不在服务端预下载正片来测速。
-- 不把 `adult_api_site` 并进全站搜索。
 - 不缓存空列表和直播播放地址。
 - 线路只在起播和换集时按快慢挑；换源面板里的列表仍按 `config.json` 的顺序排，不按测速毫秒打乱。
 - 直播不写入会过期的签名地址，也不接入需要逆向客户端的房间流。
 - 去广告只处理清单里标出来的插播（CUE 标记，或不连续标记框住的 15 秒内短段）。画面里直接压着的广告、没有任何标记的插播，清单层看不到，过滤不了。
 - 直播健康检查在部署环境里跑，结果只决定排序和变暗，不隐藏频道。
 
+## 更新说明（app-v1.3.0）
+
+- 片源除了 `config.json`，也可以写在 `config.local.json` 或环境变量 `CKTV_SOURCES` 里。
+- 删除 18+ 和 AI 黄果栏目及相关代码。
+- 去掉赞助和个人联系方式，补充免责声明和版权投诉邮箱。
+
 ## 更新说明（app-v1.2.9）
 
 - **片源**：巡检 38 个采集站，停用已失效的旺旺短剧（域名已跳转到天涯，和现有源重复）、卧龙资源（接口返回 405）、百度资源（被 Cloudflare 人机验证拦截）。
 - **下载卡片**：`/api/latest` 在 GitHub API 限流时改读 Release 跳转兜底，修复首页一直拿不到最新版本、接口返回 502 的问题。
-- **README**：写清楚问题请走 Issue / PR、微信只接受赞助；补充自部署后「只有 CMS 能用」的原因和修复办法；说明项目可能下架。
+- **README**：写清楚问题请走 Issue / PR；补充自部署后「只有 CMS 能用」的原因和修复办法；说明项目可能下架。
 - **客户端**：Windows、安卓、iOS、macOS、Linux 安装包随本版重新构建发布。
 
 ## 更新说明（app-v1.2.8）
@@ -363,14 +328,12 @@ curl https://你的域名/api/latest
 
 ### 遇到问题找谁
 
-发 [Issue](https://github.com/1837620622/ck_tv/issues)，写清楚部署方式、出错的地址和浏览器控制台报错。微信只接受赞助，不回答使用问题。
+发 [Issue](https://github.com/1837620622/ck_tv/issues)，写清楚部署方式、出错的地址和浏览器控制台报错。
 
 ## 免责声明
 
-普通栏目的片源来自公开接口，仅供学习与技术交流。本站不存储、不制作视频。
-
-18+ 和 AI 黄果只给年满 18 周岁的访客。本站不制作、不存储、不传播这些影片，只是把第三方公开接口接到播放器里，优化站点的浏览和播放。视频在对方服务器，本站不留副本。
-
-未满 18 周岁不要进入。进入之后的观看由访客自己负责。
-
-进入这两个栏目前会看到同样的声明。中国大陆、香港、澳门、台湾不能进入。
+1. 本项目是开源的视频播放器，仅供学习和技术研究，**不制作、不存储、不上传任何影视内容**，片源均为第三方公开接口，本项目不对其内容做任何筛选或背书。
+2. 内容的合法性由接口提供方负责，自行部署的，由部署者负责。部署和使用前，请确认你所在地区的法律允许，并且你有权访问相应内容。
+3. 作者不运营任何收费服务，不通过本项目获取收益。任何人利用本项目从事侵权或违法活动，与作者无关，后果自负。
+4. 如果本项目或线上演示站涉及你的合法权益，请发邮件至 cknb6@foxmail.com，附上权属证明和具体链接，核实后会尽快删除或下线。
+5. 使用本项目即表示你已阅读并同意以上条款。作者保留随时修改条款、停止维护或下架项目的权利。

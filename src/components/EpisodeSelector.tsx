@@ -9,7 +9,6 @@ import React, {
   useState,
 } from 'react';
 
-import { parseHuangguoPlaylist } from '@/lib/huangguo-media';
 import { repairTitle } from '@/lib/match-title';
 import { playlistHeight, qualityText } from '@/lib/playlist';
 import { SearchResult } from '@/lib/types';
@@ -174,10 +173,7 @@ const EpisodeSelector: React.FC<EpisodeSelectorProps> = ({
         if (probedRef.current.has(key) || queued.has(key)) return;
         queued.add(key);
         const url = source.episodes?.find((item) => item.includes('.m3u8'));
-        // 黄果这条是打开时现取的清单入口，测速会把短时签名耗掉，也不代表源站快慢。
-        if (url && parseHuangguoPlaylist(url)) {
-          missed[key] = { ms: 0, height: 0, state: 'ok' };
-        } else if (url) {
+        if (url) {
           jobs.push({ key, url });
         } else if ((source.episode_count ?? 0) > 0) {
           // 列表还没带播放地址。不能标成不通，换到这条线取到清单后再测。

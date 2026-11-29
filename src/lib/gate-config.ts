@@ -9,3 +9,6 @@ export const GATE_PASSWORD = 'cknb666';
 
 export const GATE_SIGNING_KEY =
   '978ac099b3e77bae1e8293c853e5b3ceed7f60fa65c3b0791a821962bd897636';
+
+// 18+ 和 AI 黄果栏目总开关。false 时所有地区都看不到入口，接口一律拒绝，代码保留以后再开。
+export const ADULT_SECTIONS_ENABLED = false;

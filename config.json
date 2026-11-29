@@ -254,7 +254,6 @@
       "name": "卧龙资源",
       "category": "general",
       "region": "both",
-      "disabled": true,
       "priority": 30,
       "globalPriority": 30
     },
@@ -282,7 +281,6 @@
       "name": "旺旺短剧",
       "category": "general",
       "region": "both",
-      "disabled": true,
       "priority": 33,
       "globalPriority": 33
     },
@@ -323,102 +321,5 @@
       "globalPriority": 37
     }
   },
-  "adult_api_site": {
-    "zy91md": {
-      "api": "https://91md.me/api.php/provide/vod",
-      "name": "91麻豆",
-      "category": "adult",
-      "priority": 1
-    },
-    "lbzy": {
-      "api": "https://lbapi9.com/api.php/provide/vod",
-      "name": "乐播",
-      "category": "adult",
-      "priority": 2
-    },
-    "zy155": {
-      "api": "https://155api.com/api.php/provide/vod",
-      "name": "155资源",
-      "category": "adult",
-      "priority": 3
-    },
-    "aosika": {
-      "api": "https://aosikazy.com/api.php/provide/vod",
-      "name": "奥斯卡",
-      "category": "adult",
-      "priority": 4
-    },
-    "slzy": {
-      "api": "https://slapibf.com/api.php/provide/vod",
-      "name": "森林资源",
-      "category": "adult",
-      "priority": 5
-    },
-    "souav": {
-      "api": "https://api.souavzy.vip/api.php/provide/vod",
-      "name": "SouAV",
-      "category": "adult",
-      "priority": 6
-    },
-    "naixx": {
-      "api": "https://naixxzy.com/api.php/provide/vod",
-      "name": "奶香香",
-      "category": "adult",
-      "priority": 7
-    },
-    "apilj": {
-      "api": "https://apilj.com/api.php/provide/vod",
-      "name": "辣椒资源",
-      "category": "adult",
-      "priority": 8
-    },
-    "jkun": {
-      "api": "https://jkunzyapi.com/api.php/provide/vod",
-      "name": "JKUN",
-      "category": "adult",
-      "priority": 9
-    },
-    "fhapi9": {
-      "api": "http://fhapi9.com/api.php/provide/vod",
-      "name": "番号资源",
-      "category": "adult",
-      "priority": 10
-    },
-    "danaizi": {
-      "api": "https://apidanaizi.com/api.php/provide/vod",
-      "name": "大奶子",
-      "category": "adult",
-      "priority": 11
-    },
-    "thzy": {
-      "api": "https://thzy1.me/api.php/provide/vod",
-      "name": "桃花资源",
-      "category": "adult",
-      "priority": 12
-    },
-    "ckzy": {
-      "api": "https://ckzy.me/api.php/provide/vod",
-      "name": "CK伦理",
-      "category": "adult",
-      "priority": 13
-    },
-    "shayu": {
-      "api": "https://shayuapi.com/api.php/provide/vod",
-      "name": "鲨鱼资源",
-      "category": "adult",
-      "priority": 14
-    },
-    "heitao": {
-      "api": "https://zy.heitaodj.com/api.php/provide/vod",
-      "name": "黑桃短剧",
-      "category": "adult",
-      "priority": 15
-    },
-    "yutu": {
-      "api": "https://apiyutu.com/api.php/provide/vod",
-      "name": "玉兔资源",
-      "category": "adult",
-      "priority": 16
-    }
-  }
+  "adult_api_site": {}
 }

@@ -3,10 +3,8 @@
 'use client';
 
 import {
-  Clapperboard,
   Clover,
   Film,
-  Flame,
   Home,
   Radio,
   Search,
@@ -19,8 +17,6 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 
-import { isRestrictedColumn, useForeignColumns } from './useForeignColumns';
-
 interface MobileBottomNavProps {
   /**
    * 主动指定当前激活的路径。当未提供时，自动使用 usePathname() 获取的路径。
@@ -31,7 +27,6 @@ interface MobileBottomNavProps {
 const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const foreignColumns = useForeignColumns();
 
   // 构建完整的当前 URL（包含查询参数）
   const currentUrl = searchParams.toString()
@@ -54,8 +49,6 @@ const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
       href: '/douban?type=tv&sub=tv_documentary',
     },
     { icon: Radio, label: '直播', href: '/live' },
-    { icon: Flame, label: '18+专区', href: '/adult' },
-    { icon: Clapperboard, label: 'AI黄果', href: '/huangguo' },
   ]);
 
   useEffect(() => {
@@ -101,10 +94,6 @@ const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
 
     // 精确匹配
     if (decodedActive === decodedItemHref) return true;
-    if (href === '/adult' && decodedActive.startsWith('/adult')) return true;
-    if (href === '/huangguo' && decodedActive.startsWith('/huangguo')) {
-      return true;
-    }
     if (href === '/live' && decodedActive.startsWith('/live')) return true;
     if (srcMatch === 'bangumi' || srcMatch === 'bilibili') {
       return decodedItemHref.includes(`src=${srcMatch}`);
@@ -147,7 +136,6 @@ const MobileBottomNav = ({ activePath }: MobileBottomNavProps) => {
           className='flex items-center overflow-x-auto scrollbar-hide'
         >
           {navItems.map((item) => {
-            if (!foreignColumns && isRestrictedColumn(item.href)) return null;
             const active = isActive(item.href);
             return (
               <li

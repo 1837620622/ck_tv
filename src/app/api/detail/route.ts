@@ -9,7 +9,6 @@ import {
   readJsonCache,
   writeJsonCache,
 } from '@/lib/edge-cache';
-import { detailHuangguo } from '@/lib/huangguo';
 import { gateDenyInit, PRIVATE_HEADERS } from '@/lib/region-gate';
 import { DETAIL_CACHE_VERSION } from '@/lib/search-cache';
 
@@ -54,30 +53,6 @@ export async function GET(request: Request) {
 
   if (!/^[\w-]+$/.test(id)) {
     return NextResponse.json({ error: '无效的视频ID格式' }, { status: 400 });
-  }
-
-  if (sourceCode === 'huangguo') {
-    const denied = await gateDenyInit(request);
-    if (denied) {
-      return NextResponse.json(denied.body, {
-        status: denied.status,
-        headers: denied.headers,
-      });
-    }
-    try {
-      const result = await detailHuangguo(id);
-      return NextResponse.json(result, {
-        headers: {
-          ...PRIVATE_HEADERS,
-          'content-type': 'application/json; charset=utf-8',
-        },
-      });
-    } catch (error) {
-      return NextResponse.json(
-        { error: (error as Error).message },
-        { status: 404, headers: PRIVATE_HEADERS }
-      );
-    }
   }
 
   try {

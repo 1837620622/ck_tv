@@ -11,16 +11,16 @@ import {
   GATE_COOKIE,
   GATE_MAX_AGE_SECONDS,
   gateOpen,
-  isForeignCountry,
   issueGateCookie,
   passwordMatches,
   PRIVATE_HEADERS,
+  sectionAllowed,
 } from '@/lib/region-gate';
 
 export const runtime = 'edge';
 
 async function statusBody(request: Request) {
-  const foreign = isForeignCountry(countryOf(request));
+  const foreign = sectionAllowed(countryOf(request));
   return {
     foreign,
     open: foreign && (await gateOpen(request)),
@@ -36,7 +36,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const foreign = isForeignCountry(countryOf(request));
+  const foreign = sectionAllowed(countryOf(request));
   if (!foreign) {
     return NextResponse.json(
       { foreign: false, open: false },
